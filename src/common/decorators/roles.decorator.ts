@@ -1,10 +1,7 @@
-/*
-Summary:
-- Custom @Roles('admin'|'manager') decorator
-- Used by RolesGuard to enforce role-based access control
-*/
+// Custom decorator that marks which roles can access a route.
+// Usage: @Roles(Role.ADMIN) or @Roles(Role.ADMIN, Role.MANAGER)
 import { SetMetadata } from '@nestjs/common';
+import { Role } from '../enums/role.enum';
 
-export type Role = 'admin' | 'manager';
 export const ROLES_KEY = 'roles';
 export const Roles = (...roles: Role[]) => SetMetadata(ROLES_KEY, roles);

@@ -1,65 +1,99 @@
-/*
-Summary:
-- Admin endpoints (protected):
-  POST /admin/managers         -> create manager
-  GET  /admin/managers         -> view all managers
-  GET  /admin/shops            -> view all shops
-  GET  /admin/products         -> view all products
-  GET  /admin/orders           -> view all orders
-  GET  /admin/analytics/sales  -> total sales
-  GET  /admin/analytics/shops  -> best selling shops
-  GET  /admin/analytics/items  -> best selling items
-*/
-import { Body, Controller, Get, Post, Query, UseGuards } from '@nestjs/common';
+// ─────────────────────────────────────────────────────────────
+// admin.controller.ts
+// All routes except /admin/seed require Admin JWT.
+//
+// POSTMAN ENDPOINTS:
+//   POST   /admin/seed                — Create first admin (no auth needed)
+//   GET    /admin/managers            — List all managers
+//   GET    /admin/shops               — List all shops
+//   GET    /admin/products            — List all products
+//   GET    /admin/orders              — List all orders
+//   GET    /admin/analytics/sales     — Total revenue + order count
+//   GET    /admin/analytics/shops     — Best shops by revenue
+//   DELETE /admin/manager/:id         — Delete a manager
+//   DELETE /admin/product/:id         — Delete a product
+// ─────────────────────────────────────────────────────────────
+import {
+  Controller,
+  Get,
+  Post,
+  Delete,
+  Param,
+  Body,
+  UseGuards,
+  ParseIntPipe,
+} from '@nestjs/common';
 import { AdminService } from './admin.service';
 import { JwtAuthGuard } from '../common/guards/jwt-auth.guard';
 import { RolesGuard } from '../common/guards/roles.guard';
 import { Roles } from '../common/decorators/roles.decorator';
-//import { CreateManagerDto } from './dto/create-manager.dto';
+import { Role } from '../common/enums/role.enum';
+import { CreateAdminDto } from './dto/create-admin.dto';
 
 @Controller('admin')
-@UseGuards(JwtAuthGuard, RolesGuard)
-@Roles('admin')
 export class AdminController {
-  constructor(private admin: AdminService) {}
+  constructor(private adminService: AdminService) {}
 
-  // @Post('managers')
-  // createManager(@Body() dto: CreateManagerDto) {
-  //   return this.admin.createManager(dto);
-  // }
+  // ⚠️  No guard — only for initial setup. Remove in production!
+  @Post('seed')
+  createAdmin(@Body() dto: CreateAdminDto) {
+    return this.adminService.createAdmin(dto);
+  }
 
+  // All routes below require a valid Admin JWT
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles(Role.ADMIN)
   @Get('managers')
-  managers() {
-    return this.admin.getAllManagers();
+  getAllManagers() {
+    return this.adminService.getAllManagers();
   }
 
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles(Role.ADMIN)
   @Get('shops')
-  shops() {
-    return this.admin.getAllShops();
+  getAllShops() {
+    return this.adminService.getAllShops();
   }
 
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles(Role.ADMIN)
   @Get('products')
-  products() {
-    return this.admin.getAllProducts();
+  getAllProducts() {
+    return this.adminService.getAllProducts();
   }
 
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles(Role.ADMIN)
   @Get('orders')
-  orders() {
-    return this.admin.getAllOrders();
+  getAllOrders() {
+    return this.adminService.getAllOrders();
   }
 
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles(Role.ADMIN)
   @Get('analytics/sales')
-  totalSales() {
-    return this.admin.totalSalesAllShops();
+  getTotalSales() {
+    return this.adminService.getTotalSales();
   }
 
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles(Role.ADMIN)
   @Get('analytics/shops')
-  bestShops(@Query('limit') limit?: string) {
-    return this.admin.bestSellingShops(limit ? Number(limit) : 5);
+  getBestShops() {
+    return this.adminService.getBestShops();
   }
 
-  @Get('analytics/items')
-  bestItems(@Query('limit') limit?: string) {
-    return this.admin.bestSellingItems(limit ? Number(limit) : 5);
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles(Role.ADMIN)
+  @Delete('manager/:id')
+  deleteManager(@Param('id', ParseIntPipe) id: number) {
+    return this.adminService.deleteManager(id);
+  }
+
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles(Role.ADMIN)
+  @Delete('product/:id')
+  deleteProduct(@Param('id', ParseIntPipe) id: number) {
+    return this.adminService.deleteProduct(id);
   }
 }

@@ -1,8 +1,5 @@
-/*
-Summary:
-- Wraps passport JWT strategy into a Nest Guard
-- If token is valid, request.user is populated
-*/
+// Validates the Bearer token in the Authorization header.
+// If invalid or missing → 401 Unauthorized automatically.
 import { Injectable } from '@nestjs/common';
 import { AuthGuard } from '@nestjs/passport';
 

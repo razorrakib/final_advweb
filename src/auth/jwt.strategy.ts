@@ -1,25 +1,25 @@
-/*
-Summary:
-- Passport JWT strategy
-- Fixes TS typing by ensuring secretOrKey is NEVER undefined (getOrThrow)
-- Extracts token from Authorization: Bearer <token>
-*/
-import { Injectable } from '@nestjs/common';
-import { ConfigService } from '@nestjs/config';
+// ─────────────────────────────────────────────────────────────
+// jwt.strategy.ts
+// Runs on every protected request to decode + verify the JWT.
+// The object returned from validate() becomes req.user.
+// ─────────────────────────────────────────────────────────────
+import { Injectable, UnauthorizedException } from '@nestjs/common';
 import { PassportStrategy } from '@nestjs/passport';
 import { ExtractJwt, Strategy } from 'passport-jwt';
 
 @Injectable()
 export class JwtStrategy extends PassportStrategy(Strategy) {
-  constructor(private config: ConfigService) {
+  constructor() {
     super({
       jwtFromRequest: ExtractJwt.fromAuthHeaderAsBearerToken(),
-      ignoreExpiration: false,
-      secretOrKey: config.getOrThrow<string>('JWT_SECRET'),
+      secretOrKey: process.env.JWT_SECRET || 'default_secret',
     });
   }
 
-  validate(payload: any) {
-    return payload;
+  // Called after the token signature is verified
+  async validate(payload: { sub: number; email: string; role: string }) {
+    if (!payload) throw new UnauthorizedException();
+    // This becomes req.user in every controller
+    return { id: payload.sub, email: payload.email, role: payload.role };
   }
 }

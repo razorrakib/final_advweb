@@ -1,29 +1,25 @@
-/*
-Summary:
-- DTO: create product
-*/
-import {
-  IsInt,
-  IsNotEmpty,
-  IsPositive,
-  Min,
-  IsOptional,
-} from 'class-validator';
+import { IsString, IsNumber, IsOptional, Min } from 'class-validator';
+import { Type } from 'class-transformer';
 
 export class CreateProductDto {
-  @IsNotEmpty()
+  @IsString()
   name!: string;
 
-  @IsNotEmpty()
-  description!: string;
+  @IsOptional()
+  @IsString()
+  description?: string;
 
-  @IsPositive()
+  @Type(() => Number)
+  @IsNumber()
+  @Min(0)
   price!: number;
 
-  @IsInt()
+  @Type(() => Number)
+  @IsNumber()
   @Min(0)
   stock!: number;
 
   @IsOptional()
+  @IsString()
   image?: string;
 }

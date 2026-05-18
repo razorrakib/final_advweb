@@ -1,75 +1,68 @@
-/*
-Summary:
-- Handles authentication for Admin + Manager
-- Uses bcrypt to compare password hashes
-- Issues JWT tokens with role + userId (+ shopId for manager)
-*/
+// ─────────────────────────────────────────────────────────────
+// auth.service.ts
+// Handles login for Admin and Manager.
+// Verifies bcrypt password, returns a signed JWT on success.
+// ─────────────────────────────────────────────────────────────
 import { Injectable, UnauthorizedException } from '@nestjs/common';
+import { JwtService } from '@nestjs/jwt';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
-import { JwtService } from '@nestjs/jwt';
 import * as bcrypt from 'bcrypt';
 
-import { Admin } from '../entities/admin.entity';
-import { Manager } from '../entities/manager.entity';
-import { RegisterAdminDto } from './dto/register-admin.dto';
+import { Admin } from '../admin/admin.entity';
+import { Manager } from '../manager/manager.entity';
+import { LoginDto } from './dto/login.dto';
+import { Role } from '../common/enums/role.enum';
 
 @Injectable()
 export class AuthService {
   constructor(
-    @InjectRepository(Admin) private adminRepo: Repository<Admin>,
-    @InjectRepository(Manager) private managerRepo: Repository<Manager>,
-    private jwt: JwtService,
+    @InjectRepository(Admin)
+    private adminRepo: Repository<Admin>,
+
+    @InjectRepository(Manager)
+    private managerRepo: Repository<Manager>,
+
+    private jwtService: JwtService,
   ) {}
 
-  async registerFirstAdmin(dto: RegisterAdminDto) {
-    const exists = await this.adminRepo.findOne({
-      where: { email: dto.email },
-    });
-    if (exists) throw new UnauthorizedException('Email already exists');
+  async adminLogin(dto: LoginDto) {
+    const admin = await this.adminRepo.findOne({ where: { email: dto.email } });
+    if (!admin) throw new UnauthorizedException('Invalid email or password');
 
-    const salt = await bcrypt.genSalt();
-    const hashed = await bcrypt.hash(dto.password, salt);
+    const isMatch = await bcrypt.compare(dto.password, admin.password);
+    if (!isMatch) throw new UnauthorizedException('Invalid email or password');
 
-    const admin = this.adminRepo.create({ ...dto, password: hashed });
-    await this.adminRepo.save(admin);
-
-    return { id: admin.id, email: admin.email };
-  }
-
-  async adminLogin(email: string, password: string) {
-    const admin = await this.adminRepo.findOne({ where: { email } });
-    if (!admin) throw new UnauthorizedException('Invalid credentials');
-
-    const ok = await bcrypt.compare(password, admin.password);
-    if (!ok) throw new UnauthorizedException('Invalid credentials');
-
-    const token = await this.jwt.signAsync({
+    const token = this.jwtService.sign({
       sub: admin.id,
-      role: 'admin',
       email: admin.email,
+      role: Role.ADMIN,
     });
 
-    return { access_token: token };
+    return { access_token: token, role: Role.ADMIN, name: admin.name };
   }
 
-  async managerLogin(email: string, password: string) {
+  async managerLogin(dto: LoginDto) {
     const manager = await this.managerRepo.findOne({
-      where: { email },
-      relations: ['shop'],
+      where: { email: dto.email },
+      relations: ['shop'], // load their shop so frontend knows if shop exists
     });
-    if (!manager) throw new UnauthorizedException('Invalid credentials');
+    if (!manager) throw new UnauthorizedException('Invalid email or password');
 
-    const ok = await bcrypt.compare(password, manager.password);
-    if (!ok) throw new UnauthorizedException('Invalid credentials');
+    const isMatch = await bcrypt.compare(dto.password, manager.password);
+    if (!isMatch) throw new UnauthorizedException('Invalid email or password');
 
-    const token = await this.jwt.signAsync({
+    const token = this.jwtService.sign({
       sub: manager.id,
-      role: 'manager',
       email: manager.email,
-      shopId: manager.shop?.id,
+      role: Role.MANAGER,
     });
 
-    return { access_token: token };
+    return {
+      access_token: token,
+      role: Role.MANAGER,
+      name: manager.name,
+      hasShop: !!manager.shop,
+    };
   }
 }

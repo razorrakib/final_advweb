@@ -1,25 +1,16 @@
-/*
-Summary:
-- AdminModule: admin endpoints + analytics
-- Uses TypeORM repositories for entities admin wants to view
-*/
 import { Module } from '@nestjs/common';
 import { TypeOrmModule } from '@nestjs/typeorm';
 
+import { Admin } from './admin.entity';
+import { Manager } from '../manager/manager.entity';
+import { Shop } from '../shop/shop.entity';
+import { Product } from '../product/product.entity';
+import { Order } from '../order/order.entity';
 import { AdminController } from './admin.controller';
 import { AdminService } from './admin.service';
 
-import { Admin } from '../entities/admin.entity';
-import { Manager } from '../entities/manager.entity';
-import { Shop } from '../entities/shop.entity';
-import { Product } from '../entities/product.entity';
-import { Order } from '../entities/order.entity';
-import { OrderItem } from '../entities/order-item.entity';
-
 @Module({
-  imports: [
-    TypeOrmModule.forFeature([Admin, Manager, Shop, Product, Order, OrderItem]),
-  ],
+  imports: [TypeOrmModule.forFeature([Admin, Manager, Shop, Product, Order])],
   controllers: [AdminController],
   providers: [AdminService],
 })

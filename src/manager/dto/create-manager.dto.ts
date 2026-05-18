@@ -1,20 +1,16 @@
-/*
-Summary:
-- DTO for admin to create manager accounts
-*/
-import { IsEmail, IsNotEmpty, MinLength } from 'class-validator';
+import { IsEmail, IsString, MinLength } from 'class-validator';
 
 export class CreateManagerDto {
-  @IsNotEmpty()
+  @IsString()
   name!: string;
 
   @IsEmail()
   email!: string;
 
+  @IsString()
   @MinLength(6)
   password!: string;
 
-  @IsNotEmpty()
+  @IsString()
   phone!: string;
 }
-``;
